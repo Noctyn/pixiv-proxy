@@ -110,6 +110,18 @@ pnpm run dev
 
 ## 部署到 Cloudflare Workers
 
+### 方式一：网页控制台手动部署（无需安装本地环境）
+
+[`src/index.js`](./src/index.js) 是**零依赖的单文件 ES Module**，无需打包即可直接粘贴运行：
+
+1. 登录 [Cloudflare Dashboard](https://dash.cloudflare.com/)，在左侧进入 **Workers & Pages**（计算 > Workers 和 Pages）。
+2. 点击 **Create**（创建）> **Create Worker**（创建 Worker），填写名称（如 `pixiv-proxy`）后点击 **Deploy**（部署）。
+3. 点击 **Edit code**（编辑代码），将 [`src/index.js`](./src/index.js) 的全部内容复制粘贴并覆盖默认代码，再点击右上角 **Deploy**（部署）。
+4. （可选，推荐）进入该 Worker 的 **Settings** > **Domains & Routes** > **Add** > **Custom Domain**，绑定你在 Cloudflare 托管的自定义域名（避免国内访问默认 `*.workers.dev` 受限）。
+5. 访问 `https://<WORKER_HOST>/`，看到 `Pixiv Proxy is running.` 即表示部署成功。
+
+### 方式二：使用 `cf` CLI 部署（推荐开发者）
+
 本项目使用 Cloudflare 官方 [`cf` CLI](https://developers.cloudflare.com/cf/) 与类型化配置 [`cloudflare.config.ts`](./cloudflare.config.ts)。
 
 1. （可选）如需绑定自定义域名，复制 [`.env.example`](./.env.example) 为 `.env`（已加入 `.gitignore`，不会提交到仓库），填入你在 Cloudflare 托管的域名：
