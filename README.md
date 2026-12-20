@@ -1,126 +1,143 @@
-# Pixiv Proxy (全功能 Pixiv API 与图片反向代理网关)
+# Pixiv Proxy
 
-基于 Cloudflare Workers 构建的高性能 Pixiv 全功能反向代理网关。
+基于 Cloudflare Workers 构建的 Pixiv 图片与 API 反向代理网关。支持图片 CDN（含 Ugoira 动图 `.zip`）、App API、OAuth 鉴权与 Web 节点，可直接对接 [PixEz Flutter](https://github.com/Notsfsssf/pixez-flutter)、Shaft、Pixiv-Viewer 等第三方客户端或浏览器前端。
 
-不仅支持 Pixiv 图片 CDN（包括动图 Ugoira ZIP），更原生支持 Pixiv 官方 App API 与 OAuth 登录鉴权，可无缝对接 [PixEz Flutter](https://github.com/Notsfsssf/pixez-flutter)、Shaft、Pixiv-Viewer 等第三方客户端或 Web 前端。
-
-> 仅用于个人学习和合法用途。请遵守 Pixiv 的服务条款、版权要求以及相关法律法规。
+> 仅用于个人学习与合法用途，请遵守 Pixiv 服务条款、版权要求及相关法律法规。
 
 ---
 
-## ✨ 核心功能与优化改进
+## 核心特性
 
-- **全生态 Pixiv 节点支持**:
-  - **图片 CDN**: `i.pximg.net`、`s.pximg.net`、`imp.pixiv.net`、`source.pixiv.net`。
-  - **App API**: `app-api.pixiv.net` (插画检索、排行榜、漫画、小说、动态、评论等)。
-  - **OAuth 鉴权**: `oauth.secure.pixiv.net`、`accounts.pixiv.net` (支持登录认证与 Token 刷新)。
-- **动图 Ugoira 原生兼容**:
-  支持 Pixiv 动画压缩包格式（`.zip`），允许直接下载播放 Ugoira 序列帧动图。
-- **断点续传与 Range 分片支持**:
-  透传 `Range` 请求头，支持 206 Partial Content 分片加速与大图断点续传。
-- **全 HTTP 方法支持**:
-  针对 API 节点全面支持 `GET`、`POST`、`PUT`、`DELETE`、`PATCH` 与 `OPTIONS`，支持收藏、点赞、关注等完整交互；图片节点仍保持安全的 `GET`/`HEAD` 限制。
-- **差异化智能缓存策略**:
-  - 图片静态资源默认在 Cloudflare 边缘及浏览器端长效缓存 30 天（`immutable`），大幅节约带宽与提升加载速度。
-  - 携带身份认证与动态数据的 API 请求默认不进行公开 CDN 缓存（`no-store`），确保用户隐私与数据实时性。
-- **请求头清洗与防盗链伪造**:
-  图片请求自动注入 `Referer: https://www.pixiv.net/` 规避 403 防盗链；API 请求完整保留客户端 App 特征头（`Authorization`、`App-OS`、`X-Client-Time`、`X-Client-Hash` 等）。
-- **全跨域 (CORS) 开启**:
-  完整支持 `Access-Control-Allow-Origin: *`，方便浏览器端 Web 应用直接调用。
+- **流式转发**：直接透传上游 `ReadableStream`，不在 Worker 内存中缓冲大文件或动图压缩包。
+- **差异化缓存**：
+  - 图片资源在浏览器与 Cloudflare 边缘默认缓存 30 天（`public, max-age=2592000, immutable`），支持 `206 Partial Content` 断点续传与 `304 Not Modified` 协商缓存。
+  - API / OAuth 响应强制 `CDN-Cache-Control: no-store`，同时完整透传上游 `4xx`/`5xx` JSON 错误体，便于客户端识别并刷新 Token。
+- **防盗链与请求头隔离**：
+  - 图片请求自动注入 `Referer: https://www.pixiv.net/`，仅白名单透传 `Range`、`If-Range`、`If-None-Match`、`If-Modified-Since`、`Accept`、`Accept-Encoding`、`User-Agent`，避免泄露 `Cookie` / `Authorization`。
+  - API 请求保留客户端特征头（`Authorization`、`App-OS`、`X-Client-Time`、`X-Client-Hash` 等），剥离 hop-by-hop 头及浏览器 `Origin`。
+- **安全边界**：
+  - 全量域名、路径前缀与方法采用 `Set` 白名单校验，阻止非法主机与原型链属性绕过。
+  - 校验多层 URL 编码路径穿越、图片扩展名及上游 `Content-Type`。
+  - 限制重定向仅在同类别白名单域名内进行（最多 3 次），跨主机跳转自动剥离 `Authorization` / `Cookie`。
+- **CORS 与可观测性**：默认开启全跨域支持，并在配置中启用了 Cloudflare Workers Logs 与 Traces 采样。
 
 ---
 
-## 📌 URL 路由与用法
+## 支持的节点与路由规则
 
-将下面的 `<WORKER_HOST>` 替换为你的 Worker 域名或绑定域名，例如 `https://pixiv-proxy.example.workers.dev`。
+| 类别 | 目标域名 | 简写前缀（默认目标） | 允许方法 | 缓存策略 |
+| --- | --- | --- | --- | --- |
+| **图片 CDN** | `i.pximg.net`<br>`s.pximg.net`<br>`imp.pixiv.net`<br>`source.pixiv.net` | `img-original`、`img-master`、`c`、`custom-thumb`、`novel-img`、`img-zip-ugoira`、`user-profile`、`novel-cover`<br>（默认转发至 `i.pximg.net`） | `GET`、`HEAD`、`OPTIONS` | 边缘与浏览器缓存 30 天（`immutable`） |
+| **App API** | `app-api.pixiv.net` | `v1`、`v2`、`v3`、`web`、`api`<br>（默认转发至 `app-api.pixiv.net`） | `GET`、`HEAD`、`POST`、`PUT`、`DELETE`、`PATCH`、`OPTIONS` | 禁止 CDN 缓存（`CDN-Cache-Control: no-store`） |
+| **OAuth & Web** | `oauth.secure.pixiv.net`<br>`accounts.pixiv.net`<br>`www.pixiv.net`<br>`touch.pixiv.net` | `auth`<br>（默认转发至 `oauth.secure.pixiv.net`） | `GET`、`HEAD`、`POST`、`PUT`、`DELETE`、`PATCH`、`OPTIONS` | 禁止 CDN 缓存（`CDN-Cache-Control: no-store`） |
 
-### 1. 完整域名模式 (推荐用于 PixEz 等客户端)
+图片节点允许的文件扩展名：`.jpg`、`.jpeg`、`.png`、`.gif`、`.webp`、`.avif`、`.bmp`、`.zip`（Ugoira 动图）。
 
-在 URL 路径第一段显式指定 Pixiv 目标域名：
+---
 
-#### 图片请求:
+## URL 用法
+
+将下方 `<WORKER_HOST>` 替换为你的 Worker 域名（例如 `pixiv.example.com`）：
+
+### 1. 完整域名模式（推荐客户端使用）
+
+在路径第一段显式指定上游域名：
+
 ```text
+# 图片 / Ugoira 动图
 https://<WORKER_HOST>/i.pximg.net/img-original/img/2026/01/01/00/00/00/12345678_p0.jpg
 https://<WORKER_HOST>/i.pximg.net/img-zip-ugoira/img/2026/01/01/00/00/00/12345678_ugoira600x600.zip
 https://<WORKER_HOST>/s.pximg.net/common/images/no_profile.png
-```
 
-#### API 请求:
-```text
+# App API
 https://<WORKER_HOST>/app-api.pixiv.net/v1/illust/detail?illust_id=12345678
 https://<WORKER_HOST>/app-api.pixiv.net/v2/illust/ranking?mode=day
-```
 
-#### OAuth 鉴权请求:
-```text
+# OAuth 鉴权
 https://<WORKER_HOST>/oauth.secure.pixiv.net/auth/token
 ```
 
----
+### 2. 简写模式
 
-### 2. 简写模式 (直接访问常用资源)
+省略常见域名，按路径前缀自动路由：
 
-#### 图片简写 (默认转发至 `i.pximg.net`):
 ```text
+# 图片（-> i.pximg.net）
 https://<WORKER_HOST>/img-original/img/2026/01/01/00/00/00/12345678_p0.jpg
 https://<WORKER_HOST>/img-master/img/2026/01/01/00/00/00/12345678_p0_master1200.jpg
 https://<WORKER_HOST>/img-zip-ugoira/img/2026/01/01/00/00/00/12345678_ugoira600x600.zip
-```
-支持前缀：`img-original`、`img-master`、`c`、`custom-thumb`、`novel-img`、`img-zip-ugoira`、`user-profile`、`novel-cover`。
 
-#### API 简写 (默认转发至 `app-api.pixiv.net`):
-```text
+# App API（-> app-api.pixiv.net）
 https://<WORKER_HOST>/v1/illust/detail?illust_id=12345678
-https://<WORKER_HOST>/v2/illust/ranking?mode=day
 https://<WORKER_HOST>/v1/search/illust?word=初音未来
-```
 
-#### 登录认证简写 (默认转发至 `oauth.secure.pixiv.net`):
-```text
+# OAuth（-> oauth.secure.pixiv.net）
 https://<WORKER_HOST>/auth/token
 ```
 
 ---
 
-## 📱 PixEz Flutter 客户端集成配置
+## 客户端集成（PixEz Flutter）
 
-在 [PixEz Flutter](https://github.com/Notsfsssf/pixez-flutter) 中：
-
-1. 进入 **设置** > **网络设置**。
-2. 将 **图片代理 / 镜像域名** 设为：
+1. 打开 **设置** > **网络设置**。
+2. 将 **图片代理 / 镜像域名** 设置为：
    ```text
    <WORKER_HOST>/i.pximg.net
    ```
-   或直接开启自定义反代地址。
-3. （可选）如果客户端支持自定义 API 域名，可将 `app-api.pixiv.net` 的代理主机指向：
+3. 如客户端支持自定义 API 节点，可将 `app-api.pixiv.net` 指向：
    ```text
    <WORKER_HOST>/app-api.pixiv.net
    ```
 
 ---
 
-## 💻 本地开发与测试
+## 本地开发与测试
+
+需要 Node.js 22.18+ 与 `pnpm`：
 
 ```bash
 # 安装依赖
-npm install
+pnpm install
 
-# 运行自动化单元测试
-npm test -- --run
+# 运行单元测试（基于 Workers 运行时与 fetchMock）
+pnpm test -- --run
 
-# 启动本地开发服务 (默认端口 8787)
-npm run dev
+# 启动本地开发服务
+pnpm run dev
 ```
 
 ---
 
-## 🚀 部署到 Cloudflare Workers
+## 部署到 Cloudflare Workers
 
-确保已使用 Wrangler 登录 Cloudflare（`npx wrangler login`）：
+本项目使用 Cloudflare 官方 [`cf` CLI](https://developers.cloudflare.com/cf/) 与类型化配置 [`cloudflare.config.ts`](./cloudflare.config.ts)。
+
+1. （可选）如需绑定自定义域名，复制 [`.env.example`](./.env.example) 为 `.env`（已加入 `.gitignore`，不会提交到仓库），填入你在 Cloudflare 托管的域名：
+   ```bash
+   PIXIV_PROXY_DOMAIN=pixiv.example.com
+   ```
+   未设置时将自动部署到默认的 `*.workers.dev` 子域。
+2. 登录 Cloudflare 并部署：
 
 ```bash
+# 登录账号（如使用多账号 profile，可通过 cf auth activate <profile> 绑定目录）
+cf auth login
+
 # 部署至生产环境
-npx wrangler deploy
+pnpm run deploy
+# 或显式指定 profile：
+# cf deploy --profile <profile>
 ```
 
-部署配置位于 [`wrangler.jsonc`](./wrangler.jsonc)，入口逻辑位于 [`src/index.js`](./src/index.js)。
+---
+
+## 项目结构
+
+```text
+.
+├── src/index.js          # Worker 核心路由、代理、缓存与安全校验逻辑
+├── test/index.spec.js    # Workers 运行时单元测试（路由、安全、缓存、重定向、错误透传）
+├── cloudflare.config.ts  # Cloudflare Workers 部署、域名与可观测性配置
+├── wrangler.config.ts    # Wrangler 扩展构建配置（Source Maps）
+└── vitest.config.js      # Vitest Workers 测试配置
+```
