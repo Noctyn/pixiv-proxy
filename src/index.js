@@ -49,6 +49,11 @@ const SHORT_PATH_IMAGE_PREFIXES = new Set([
 
 const SHORT_PATH_STATIC_IMAGE_PREFIXES = new Set(["common"]);
 
+const API_HOST_ALIASES = new Map([
+	["pixiv-app-api", "app-api.pixiv.net"],
+	["pixiv-oauth", "oauth.secure.pixiv.net"],
+]);
+
 const SHORT_PATH_API_PREFIXES = new Set(["v1", "v2", "v3", "web", "api"]);
 
 const SHORT_PATH_OAUTH_PREFIXES = new Set(["auth"]);
@@ -233,6 +238,10 @@ function resolveTarget(requestUrl, method, isApi) {
 		isImageHost = true;
 	} else if (API_HOSTS.has(firstPart)) {
 		host = firstPart;
+		path = pathParts.slice(1).join("/");
+		isImageHost = false;
+	} else if (API_HOST_ALIASES.has(firstPart)) {
+		host = API_HOST_ALIASES.get(firstPart);
 		path = pathParts.slice(1).join("/");
 		isImageHost = false;
 	} else if (SHORT_PATH_IMAGE_PREFIXES.has(firstPart)) {
@@ -506,6 +515,7 @@ function isApiFirstSegment(firstSegment) {
 
 	return (
 		API_HOSTS.has(firstSegment) ||
+		API_HOST_ALIASES.has(firstSegment) ||
 		SHORT_PATH_API_PREFIXES.has(firstSegment) ||
 		SHORT_PATH_OAUTH_PREFIXES.has(firstSegment)
 	);

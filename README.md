@@ -1,6 +1,6 @@
 # Pixiv Proxy
 
-基于 Cloudflare Workers 构建的 Pixiv 图片与 API 反向代理网关。支持图片 CDN（含 Ugoira 动图 `.zip`）、App API、OAuth 鉴权与 Web 节点，可直接对接 [PixEz Flutter](https://github.com/Notsfsssf/pixez-flutter)、[Pixiv-Shaft](https://github.com/CeuiLiSA/Pixiv-Shaft)、Pixiv-Viewer 等第三方客户端或浏览器前端。
+基于 Cloudflare Workers 构建的 Pixiv 图片与 API 反向代理网关。支持图片 CDN（含 Ugoira 动图 `.zip`）、App API、OAuth 鉴权与 Web 节点，可直接对接 [PixEz Flutter](https://github.com/Notsfsssf/pixez-flutter)、[Pixiv-Shaft](https://github.com/CeuiLiSA/Pixiv-Shaft)、[Pixiv-Viewer](https://github.com/asadahimeka/pixiv-viewer) 等第三方客户端或浏览器前端。
 
 > 仅用于个人学习与合法用途，请遵守 Pixiv 服务条款、版权要求及相关法律法规。
 
@@ -28,8 +28,8 @@
 | 类别 | 目标域名 | 简写前缀（默认目标） | 允许方法 | 缓存策略 |
 | --- | --- | --- | --- | --- |
 | **图片 CDN** | `i.pximg.net`<br>`s.pximg.net`<br>`imp.pixiv.net`<br>`source.pixiv.net` | `img-original`、`img-master`、`c`、`custom-thumb`、`novel-img`、`img-zip-ugoira`、`user-profile`、`novel-cover`、`novel-cover-master`、`background`（默认转发至 `i.pximg.net`）<br>`common`（转发至 `s.pximg.net`） | `GET`、`HEAD`、`OPTIONS` | 边缘与浏览器缓存 30 天（`immutable`） |
-| **App API** | `app-api.pixiv.net` | `v1`、`v2`、`v3`、`web`、`api`<br>（默认转发至 `app-api.pixiv.net`） | `GET`、`HEAD`、`POST`、`PUT`、`DELETE`、`PATCH`、`OPTIONS` | 禁止 CDN 缓存（`CDN-Cache-Control: no-store`） |
-| **OAuth & Web** | `oauth.secure.pixiv.net`<br>`accounts.pixiv.net`<br>`www.pixiv.net`<br>`touch.pixiv.net` | `auth`<br>（默认转发至 `oauth.secure.pixiv.net`） | `GET`、`HEAD`、`POST`、`PUT`、`DELETE`、`PATCH`、`OPTIONS` | 禁止 CDN 缓存（`CDN-Cache-Control: no-store`） |
+| **App API** | `app-api.pixiv.net` | `v1`、`v2`、`v3`、`web`、`api`、`pixiv-app-api`（转发至 `app-api.pixiv.net`） | `GET`、`HEAD`、`POST`、`PUT`、`DELETE`、`PATCH`、`OPTIONS` | 禁止 CDN 缓存（`CDN-Cache-Control: no-store`） |
+| **OAuth & Web** | `oauth.secure.pixiv.net`<br>`accounts.pixiv.net`<br>`www.pixiv.net`<br>`touch.pixiv.net` | `auth`、`pixiv-oauth`（转发至 `oauth.secure.pixiv.net`） | `GET`、`HEAD`、`POST`、`PUT`、`DELETE`、`PATCH`、`OPTIONS` | 禁止 CDN 缓存（`CDN-Cache-Control: no-store`） |
 
 图片节点允许的文件扩展名：`.jpg`、`.jpeg`、`.png`、`.gif`、`.webp`、`.avif`、`.bmp`、`.zip`（Ugoira 动图）。
 
@@ -102,6 +102,13 @@ https://<WORKER_HOST>/auth/token
    ```
    例如 `https://pixiv.example.com`。Shaft 会将 `i.pximg.net` 与 `s.pximg.net` 统一改写到该前缀，本项目已兼容其插画、动图、小说原尺寸封面（`novel-cover-master`）以及 `s.pximg.net` 默认头像与表情（`common`）。
 3. 保存后完全重启 App 使设置生效。
+
+### Pixiv-Viewer
+
+以 [Pixiv-Viewer](https://github.com/asadahimeka/pixiv-viewer) 为例，同时支持**自定义图床**与 **AppAPI 代理模式**：
+
+- **自定义图床（`PXIMG_PROXY`）**：填入纯域名 `<WORKER_HOST>`（不带 `https://`）。
+- **AppAPI 代理（`APP_API_PROXY`）**：填入纯域名 `<WORKER_HOST>`，本项目已内置 `/pixiv-app-api/...` 与 `/pixiv-oauth/...` 路径别名映射。
 
 ---
 

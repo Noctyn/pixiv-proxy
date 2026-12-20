@@ -333,6 +333,42 @@ describe("Pixiv proxy", () => {
 		expect(await response.json()).toEqual(errorPayload);
 	});
 
+	it("supports Pixiv-Viewer /pixiv-app-api and /pixiv-oauth path aliases", async () => {
+		const preflight = await unitFetch("/pixiv-oauth/auth/token", {
+			method: "OPTIONS",
+		});
+		expect(preflight.status).toBe(204);
+		expect(preflight.headers.get("access-control-allow-methods")).toContain(
+			"POST",
+		);
+
+		fetchMock
+			.get("https://app-api.pixiv.net")
+			.intercept({ path: "/v1/illust/ranking?mode=day" })
+			.reply(200, JSON.stringify({ illusts: [] }), {
+				headers: { "Content-Type": "application/json" },
+			});
+
+		const apiRes = await unitFetch("/pixiv-app-api/v1/illust/ranking?mode=day");
+		expect(apiRes.status).toBe(200);
+		expect(apiRes.headers.get("cdn-cache-control")).toBe("no-store");
+		expect(await apiRes.json()).toEqual({ illusts: [] });
+
+		fetchMock
+			.get("https://oauth.secure.pixiv.net")
+			.intercept({ path: "/auth/token", method: "POST" })
+			.reply(200, JSON.stringify({ access_token: "ok" }), {
+				headers: { "Content-Type": "application/json" },
+			});
+
+		const oauthRes = await unitFetch("/pixiv-oauth/auth/token", {
+			method: "POST",
+			body: "grant_type=refresh_token",
+		});
+		expect(oauthRes.status).toBe(200);
+		expect(await oauthRes.json()).toEqual({ access_token: "ok" });
+	});
+
 	it("follows allowed same-category image redirects and blocks cross-category redirects", async () => {
 		fetchMock
 			.get("https://i.pximg.net")
