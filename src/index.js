@@ -43,8 +43,11 @@ const SHORT_PATH_IMAGE_PREFIXES = new Set([
 	"img-zip-ugoira",
 	"user-profile",
 	"novel-cover",
+	"novel-cover-master",
 	"background",
 ]);
+
+const SHORT_PATH_STATIC_IMAGE_PREFIXES = new Set(["common"]);
 
 const SHORT_PATH_API_PREFIXES = new Set(["v1", "v2", "v3", "web", "api"]);
 
@@ -234,6 +237,10 @@ function resolveTarget(requestUrl, method, isApi) {
 		isImageHost = false;
 	} else if (SHORT_PATH_IMAGE_PREFIXES.has(firstPart)) {
 		host = DEFAULT_HOST;
+		path = pathParts.join("/");
+		isImageHost = true;
+	} else if (SHORT_PATH_STATIC_IMAGE_PREFIXES.has(firstPart)) {
+		host = "s.pximg.net";
 		path = pathParts.join("/");
 		isImageHost = true;
 	} else if (SHORT_PATH_API_PREFIXES.has(firstPart)) {

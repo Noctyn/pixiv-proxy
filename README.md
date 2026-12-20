@@ -27,7 +27,7 @@
 
 | 类别 | 目标域名 | 简写前缀（默认目标） | 允许方法 | 缓存策略 |
 | --- | --- | --- | --- | --- |
-| **图片 CDN** | `i.pximg.net`<br>`s.pximg.net`<br>`imp.pixiv.net`<br>`source.pixiv.net` | `img-original`、`img-master`、`c`、`custom-thumb`、`novel-img`、`img-zip-ugoira`、`user-profile`、`novel-cover`、`background`<br>（默认转发至 `i.pximg.net`） | `GET`、`HEAD`、`OPTIONS` | 边缘与浏览器缓存 30 天（`immutable`） |
+| **图片 CDN** | `i.pximg.net`<br>`s.pximg.net`<br>`imp.pixiv.net`<br>`source.pixiv.net` | `img-original`、`img-master`、`c`、`custom-thumb`、`novel-img`、`img-zip-ugoira`、`user-profile`、`novel-cover`、`novel-cover-master`、`background`（默认转发至 `i.pximg.net`）<br>`common`（转发至 `s.pximg.net`） | `GET`、`HEAD`、`OPTIONS` | 边缘与浏览器缓存 30 天（`immutable`） |
 | **App API** | `app-api.pixiv.net` | `v1`、`v2`、`v3`、`web`、`api`<br>（默认转发至 `app-api.pixiv.net`） | `GET`、`HEAD`、`POST`、`PUT`、`DELETE`、`PATCH`、`OPTIONS` | 禁止 CDN 缓存（`CDN-Cache-Control: no-store`） |
 | **OAuth & Web** | `oauth.secure.pixiv.net`<br>`accounts.pixiv.net`<br>`www.pixiv.net`<br>`touch.pixiv.net` | `auth`<br>（默认转发至 `oauth.secure.pixiv.net`） | `GET`、`HEAD`、`POST`、`PUT`、`DELETE`、`PATCH`、`OPTIONS` | 禁止 CDN 缓存（`CDN-Cache-Control: no-store`） |
 
@@ -77,7 +77,9 @@ https://<WORKER_HOST>/auth/token
 
 ---
 
-## 客户端集成（PixEz Flutter）
+## 客户端集成
+
+### PixEz Flutter
 
 以最新版 [PixEz Flutter](https://github.com/Notsfsssf/pixez-flutter) 为例：
 
@@ -88,6 +90,18 @@ https://<WORKER_HOST>/auth/token
    ```
    例如 `pixiv.example.com`。PixEz 会自动将 `i.pximg.net` 替换为该域名，直接命中本项目的图片简写路由（支持插画原图、缩略图、头像及 Ugoira 动图 `.zip`）。
 3. **连接方式**（内容与图片 / 登录验证）与 **高级设置**（代理地址 / ECH）按实际网络环境保持默认或自行调整即可。
+
+### Pixiv-Shaft
+
+以 [Pixiv-Shaft](https://github.com/CeuiLiSA/Pixiv-Shaft) 为例：
+
+1. 进入 **设置**，找到图片源 / 图片加速代理设置，切换为 **自定义反代**。
+2. 填入**带协议的完整前缀**（不带尾部斜杠）：
+   ```text
+   https://<WORKER_HOST>
+   ```
+   例如 `https://pixiv.example.com`。Shaft 会将 `i.pximg.net` 与 `s.pximg.net` 统一改写到该前缀，本项目已兼容其插画、动图、小说原尺寸封面（`novel-cover-master`）以及 `s.pximg.net` 默认头像与表情（`common`）。
+3. 保存后完全重启 App 使设置生效。
 
 ---
 

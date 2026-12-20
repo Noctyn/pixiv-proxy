@@ -228,6 +228,39 @@ describe("Pixiv proxy", () => {
 		);
 	});
 
+	it("allows short-path novel-cover-master images on i.pximg.net", async () => {
+		const coverPath =
+			"/novel-cover-master/img/2026/01/01/00/00/00/123456_cover.jpg";
+		fetchMock
+			.get("https://i.pximg.net")
+			.intercept({ path: coverPath })
+			.reply(200, "cover-bytes", {
+				headers: { "Content-Type": "image/jpeg" },
+			});
+
+		const response = await unitFetch(coverPath);
+		expect(response.status).toBe(200);
+		expect(new TextDecoder().decode(await response.arrayBuffer())).toBe(
+			"cover-bytes",
+		);
+	});
+
+	it("routes short-path /common static assets to s.pximg.net", async () => {
+		const commonPath = "/common/images/no_profile.png";
+		fetchMock
+			.get("https://s.pximg.net")
+			.intercept({ path: commonPath })
+			.reply(200, "avatar-bytes", {
+				headers: { "Content-Type": "image/png" },
+			});
+
+		const response = await unitFetch(commonPath);
+		expect(response.status).toBe(200);
+		expect(new TextDecoder().decode(await response.arrayBuffer())).toBe(
+			"avatar-bytes",
+		);
+	});
+
 	it("rejects non-image Content-Type on image hosts", async () => {
 		fetchMock
 			.get("https://i.pximg.net")
