@@ -10,7 +10,7 @@
 - 图片请求默认在浏览器和 Cloudflare 边缘缓存 30 天（`public, max-age=2592000, immutable`），支持 `206 Partial Content` 分片下载与 `304 Not Modified` 协商缓存。
 - API 与 OAuth 响应强制 `CDN-Cache-Control: no-store`，并原样透传上游 `4xx`/`5xx` JSON 错误体，不影响客户端刷新 Token。
 - 图片请求自动补充 `Referer: https://www.pixiv.net/`，只透传 `Range`、`If-Range`、`If-None-Match`、`If-Modified-Since`、`Accept`、`Accept-Encoding`、`User-Agent`，不转发 `Cookie` 和 `Authorization`；API 请求保留客户端头（`Authorization`、`App-OS`、`X-Client-Time`、`X-Client-Hash` 等），剥离 hop-by-hop 头和浏览器 `Origin`。
-- 域名、路径前缀、HTTP 方法均走 `Set` / `Map` 白名单校验，过滤多层编码路径穿越，校检图片扩展名和上游 `Content-Type`；重定向限制在同类别白名单域名内（最多 3 次），跨主机跳转时自动剥离 `Authorization` 和 `Cookie`。
+- 域名、路径前缀、HTTP 方法均走 `Set` / `Map` 白名单校验，过滤多层编码路径穿越，校验图片扩展名和上游 `Content-Type`；重定向限制在同类别白名单域名内（最多 3 次），跨主机跳转时自动剥离 `Authorization` 和 `Cookie`。
 - 开启全跨域 CORS，并在部署配置中启用了 Workers Logs 与 Traces 采样。
 
 ## 支持的节点与路由规则
