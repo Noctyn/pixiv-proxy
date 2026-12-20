@@ -212,6 +212,22 @@ describe("Pixiv proxy", () => {
 		);
 	});
 
+	it("allows short-path profile background images", async () => {
+		const bgPath = "/background/img/2026/01/01/00/00/00/123456_bg.jpg";
+		fetchMock
+			.get("https://i.pximg.net")
+			.intercept({ path: bgPath })
+			.reply(200, "bg-bytes", {
+				headers: { "Content-Type": "image/jpeg" },
+			});
+
+		const response = await unitFetch(bgPath);
+		expect(response.status).toBe(200);
+		expect(new TextDecoder().decode(await response.arrayBuffer())).toBe(
+			"bg-bytes",
+		);
+	});
+
 	it("rejects non-image Content-Type on image hosts", async () => {
 		fetchMock
 			.get("https://i.pximg.net")

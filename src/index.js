@@ -43,6 +43,7 @@ const SHORT_PATH_IMAGE_PREFIXES = new Set([
 	"img-zip-ugoira",
 	"user-profile",
 	"novel-cover",
+	"background",
 ]);
 
 const SHORT_PATH_API_PREFIXES = new Set(["v1", "v2", "v3", "web", "api"]);

@@ -27,7 +27,7 @@
 
 | 类别 | 目标域名 | 简写前缀（默认目标） | 允许方法 | 缓存策略 |
 | --- | --- | --- | --- | --- |
-| **图片 CDN** | `i.pximg.net`<br>`s.pximg.net`<br>`imp.pixiv.net`<br>`source.pixiv.net` | `img-original`、`img-master`、`c`、`custom-thumb`、`novel-img`、`img-zip-ugoira`、`user-profile`、`novel-cover`<br>（默认转发至 `i.pximg.net`） | `GET`、`HEAD`、`OPTIONS` | 边缘与浏览器缓存 30 天（`immutable`） |
+| **图片 CDN** | `i.pximg.net`<br>`s.pximg.net`<br>`imp.pixiv.net`<br>`source.pixiv.net` | `img-original`、`img-master`、`c`、`custom-thumb`、`novel-img`、`img-zip-ugoira`、`user-profile`、`novel-cover`、`background`<br>（默认转发至 `i.pximg.net`） | `GET`、`HEAD`、`OPTIONS` | 边缘与浏览器缓存 30 天（`immutable`） |
 | **App API** | `app-api.pixiv.net` | `v1`、`v2`、`v3`、`web`、`api`<br>（默认转发至 `app-api.pixiv.net`） | `GET`、`HEAD`、`POST`、`PUT`、`DELETE`、`PATCH`、`OPTIONS` | 禁止 CDN 缓存（`CDN-Cache-Control: no-store`） |
 | **OAuth & Web** | `oauth.secure.pixiv.net`<br>`accounts.pixiv.net`<br>`www.pixiv.net`<br>`touch.pixiv.net` | `auth`<br>（默认转发至 `oauth.secure.pixiv.net`） | `GET`、`HEAD`、`POST`、`PUT`、`DELETE`、`PATCH`、`OPTIONS` | 禁止 CDN 缓存（`CDN-Cache-Control: no-store`） |
 
@@ -79,15 +79,15 @@ https://<WORKER_HOST>/auth/token
 
 ## 客户端集成（PixEz Flutter）
 
-1. 打开 **设置** > **网络设置**。
-2. 将 **图片代理 / 镜像域名** 设置为：
+以最新版 [PixEz Flutter](https://github.com/Notsfsssf/pixez-flutter) 为例：
+
+1. 打开 **更多** > **偏好设置** > **网络**。
+2. 点击 **图片来源**，直接填入你的 Worker **纯域名**（不带 `https://` 与路径后缀）：
    ```text
-   <WORKER_HOST>/i.pximg.net
+   <WORKER_HOST>
    ```
-3. 如客户端支持自定义 API 节点，可将 `app-api.pixiv.net` 指向：
-   ```text
-   <WORKER_HOST>/app-api.pixiv.net
-   ```
+   例如 `pixiv.example.com`。PixEz 会自动将 `i.pximg.net` 替换为该域名，直接命中本项目的图片简写路由（支持插画原图、缩略图、头像及 Ugoira 动图 `.zip`）。
+3. **连接方式**（内容与图片 / 登录验证）与 **高级设置**（代理地址 / ECH）按实际网络环境保持默认或自行调整即可。
 
 ---
 
