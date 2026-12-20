@@ -1,6 +1,6 @@
 # Pixiv Proxy
 
-基于 Cloudflare Workers 构建的 Pixiv 图片与 API 反向代理网关。支持图片 CDN（含 Ugoira 动图 `.zip`）、App API、OAuth 鉴权与 Web 节点，可直接对接 [PixEz Flutter](https://github.com/Notsfsssf/pixez-flutter)、Shaft、Pixiv-Viewer 等第三方客户端或浏览器前端。
+基于 Cloudflare Workers 构建的 Pixiv 图片与 API 反向代理网关。支持图片 CDN（含 Ugoira 动图 `.zip`）、App API、OAuth 鉴权与 Web 节点，可直接对接 [PixEz Flutter](https://github.com/Notsfsssf/pixez-flutter)、[Pixiv-Shaft](https://github.com/CeuiLiSA/Pixiv-Shaft)、Pixiv-Viewer 等第三方客户端或浏览器前端。
 
 > 仅用于个人学习与合法用途，请遵守 Pixiv 服务条款、版权要求及相关法律法规。
 
